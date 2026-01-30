@@ -5,12 +5,27 @@ import shutil
 from datetime import date, datetime
 import flet as ft
 
-from db import DB_PATH
+from db import DB_PATH, get_setting, set_setting
 from services import sales_service, expenses_service, suppliers_service
 from exporters.excel_exporter import export_range
 
 
 def build_settings_view(page: ft.Page, conn, state: dict):
+    # Tablet mode toggle (persists via app_settings handled in app.py)
+    tablet_switch = ft.Switch(label="Modo tablet", value=state.get("tablet", True))
+
+    def on_tablet_change(e):
+        val = bool(e.control.value)
+        set_fn = state.get("set_tablet_mode")
+        if callable(set_fn):
+            set_fn(val)
+        else:
+            state["tablet"] = val
+            page.text_scale_factor = 1.1 if val else 1.0
+            page.update()
+
+    tablet_switch.on_change = on_tablet_change
+
     # Products
     products_table = ft.DataTable(
         columns=[
@@ -28,7 +43,7 @@ def build_settings_view(page: ft.Page, conn, state: dict):
                 width=120,
                 options=[ft.dropdown.Option("kg", "kg"), ft.dropdown.Option("piece", "piece")],
                 value=p["unit"],
-                on_change=lambda e, pid=p["id"]: sales_service.update_product_unit(conn, pid, e.control.value),
+                on_select=lambda e, pid=p["id"]: sales_service.update_product_unit(conn, pid, e.control.value),
             )
             active_sw = ft.Switch(value=bool(p["active"]), on_change=lambda e, pid=p["id"]: sales_service.set_product_active(conn, pid, e.control.value))
             products_table.rows.append(ft.DataRow(cells=[ft.DataCell(ft.Text(p["name"])), ft.DataCell(unit_dd), ft.DataCell(active_sw)]))
@@ -140,6 +155,7 @@ def build_settings_view(page: ft.Page, conn, state: dict):
     return ft.Column(
         [
             ft.Text("Configuración", size=18, weight=ft.FontWeight.BOLD),
+            tablet_switch,
             ft.Text("Productos", weight=ft.FontWeight.BOLD),
             products_table,
             ft.Divider(),

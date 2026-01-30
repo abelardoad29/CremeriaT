@@ -1,6 +1,6 @@
 import flet as ft
 
-from db import init_db, db_connect
+from db import init_db, db_connect, get_setting, set_setting
 from ui.dashboard_view import build_dashboard
 from ui.sales_view import build_sales_view
 from ui.production_view import build_production_view
@@ -14,30 +14,31 @@ from ui.settings_view import build_settings_view
 def main(page: ft.Page):
     page.title = "Quesería - Offline"
     page.theme_mode = ft.ThemeMode.LIGHT
-    page.window_min_width = 900
-    page.window_min_height = 600
+    page.window.min_width = 900
+    page.window.min_height = 600
 
     init_db()
     conn = db_connect()
 
-    state = {"tablet": True}
+    tablet_setting = get_setting(conn, "tablet_mode", "1")
+    state = {"tablet": tablet_setting == "1"}
 
     def set_tablet_mode(enabled: bool):
         state["tablet"] = enabled
         page.text_scale_factor = 1.1 if enabled else 1.0
+        set_setting(conn, "tablet_mode", "1" if enabled else "0")
         render_view(rail.selected_index)
-
-    tablet_switch = ft.Switch(label="Modo tablet", value=True, on_change=lambda e: set_tablet_mode(e.control.value))
+    state["set_tablet_mode"] = set_tablet_mode
 
     views = [
-        ("Dashboard", ft.icons.DASHBOARD, build_dashboard),
-        ("Ventas", ft.icons.STORE, build_sales_view),
-        ("Producción", ft.icons.FACTORY, build_production_view),
-        ("Transformaciones", ft.icons.SWAP_HORIZ, build_transformations_view),
-        ("Merma", ft.icons.DELETE_SWEEP, build_merma_view),
-        ("Gastos", ft.icons.RECEIPT_LONG, build_expenses_view),
-        ("Proveedores", ft.icons.LOCAL_DRINK, build_suppliers_view),
-        ("Configuración", ft.icons.SETTINGS, build_settings_view),
+        ("Dashboard", ft.Icons.DASHBOARD, build_dashboard),
+        ("Ventas", ft.Icons.STORE, build_sales_view),
+        ("Producción", ft.Icons.FACTORY, build_production_view),
+        ("Transformaciones", ft.Icons.SWAP_HORIZ, build_transformations_view),
+        ("Merma", ft.Icons.DELETE_SWEEP, build_merma_view),
+        ("Gastos", ft.Icons.RECEIPT_LONG, build_expenses_view),
+        ("Proveedores", ft.Icons.LOCAL_DRINK, build_suppliers_view),
+        ("Configuración", ft.Icons.SETTINGS, build_settings_view),
     ]
 
     rail = ft.NavigationRail(
@@ -61,13 +62,13 @@ def main(page: ft.Page):
             [
                 rail,
                 ft.VerticalDivider(width=1),
-                ft.Column([tablet_switch, content], expand=True),
+                ft.Column([content], expand=True),
             ],
             expand=True,
         )
     )
 
-    render_view(0)
+    set_tablet_mode(state["tablet"])
 
     def on_close(_):
         conn.close()
@@ -75,4 +76,4 @@ def main(page: ft.Page):
     page.on_disconnect = on_close
 
 
-ft.app(target=main)
+ft.run(main)

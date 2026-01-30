@@ -49,6 +49,16 @@ def init_db(path: str = DB_PATH) -> None:
 
     cur.execute("PRAGMA foreign_keys = ON;")
 
+    # App settings
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS app_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
+        );
+        """
+    )
+
     # Core tables
     cur.execute(
         """
@@ -332,4 +342,23 @@ def rows_to_dicts(rows: Iterable[sqlite3.Row]) -> list[dict]:
 def execute_many(conn: sqlite3.Connection, sql: str, params: Iterable[tuple]) -> None:
     cur = conn.cursor()
     cur.executemany(sql, params)
+    conn.commit()
+
+
+def get_setting(conn: sqlite3.Connection, key: str, default: Optional[str] = None) -> Optional[str]:
+    cur = conn.cursor()
+    cur.execute("SELECT value FROM app_settings WHERE key=?", (key,))
+    row = cur.fetchone()
+    return row["value"] if row else default
+
+
+def set_setting(conn: sqlite3.Connection, key: str, value: str) -> None:
+    cur = conn.cursor()
+    cur.execute(
+        """
+        INSERT INTO app_settings(key, value) VALUES(?, ?)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value;
+        """,
+        (key, value),
+    )
     conn.commit()

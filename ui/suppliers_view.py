@@ -245,13 +245,25 @@ def build_suppliers_view(page: ft.Page, conn, state: dict):
         scroll=ft.ScrollMode.AUTO,
     )
 
-    tabs = ft.Tabs(
+    tab_bar = ft.TabBar(
         tabs=[
-            ft.Tab(text="Proveedores", content=suppliers_tab),
-            ft.Tab(text="Entregas", content=deliveries_tab),
-            ft.Tab(text="Pagos", content=payments_tab),
-            ft.Tab(text="Saldos", content=balances_tab),
+            ft.Tab(label="Proveedores"),
+            ft.Tab(label="Entregas"),
+            ft.Tab(label="Pagos"),
+            ft.Tab(label="Saldos"),
         ]
+    )
+
+    tab_views = ft.TabBarView(
+        expand=True,
+        controls=[suppliers_tab, deliveries_tab, payments_tab, balances_tab],
+    )
+
+    tabs = ft.Tabs(
+        length=4,
+        selected_index=0,
+        expand=True,
+        content=ft.Column([tab_bar, tab_views], expand=True),
     )
 
     return ft.Column([ft.Text("Proveedores (Leche)", size=18, weight=ft.FontWeight.BOLD), tabs], expand=True)
